@@ -1,0 +1,1758 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EMOTION CARD GAME – Kenali Emosimu, Pahami Dirimu, Kelola Perasaanmu!</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Nunito & Plus Jakarta Sans untuk nuansa ramah murid & modern -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Tone.js untuk efek suara lembut opsional tanpa URL eksternal -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Nunito', 'sans-serif'],
+            sans: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            pastel: {
+              bg: '#FAF9F6',
+              stopLight: '#FFE4E6',
+              stopMid: '#FDA4AF',
+              stopMain: '#FB7185',
+              stopDark: '#9F1239',
+              thinkLight: '#FEF3C7',
+              thinkMid: '#FCD34D',
+              thinkMain: '#F59E0B',
+              thinkDark: '#92400E',
+              actLight: '#D1FAE5',
+              actMid: '#6EE7B7',
+              actMain: '#10B981',
+              actDark: '#065F46',
+              refLight: '#EDE9FE',
+              refMid: '#C4B5FD',
+              refMain: '#8B5CF6',
+              refDark: '#5B21B6',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Latar belakang pastel lembut dengan pola organik halus */
+    body {
+      background-color: #FAF9F6;
+      background-image: 
+        radial-gradient(at 10% 15%, rgba(255, 228, 230, 0.55) 0px, transparent 45%),
+        radial-gradient(at 90% 10%, rgba(254, 243, 199, 0.55) 0px, transparent 45%),
+        radial-gradient(at 85% 85%, rgba(209, 250, 229, 0.55) 0px, transparent 45%),
+        radial-gradient(at 15% 85%, rgba(237, 233, 254, 0.55) 0px, transparent 45%);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Perspektif 3D untuk Animasi Balik Kartu (Flip Card) */
+    .perspective-1000 {
+      perspective: 1200px;
+    }
+
+    .card-inner {
+      position: relative;
+      width: 100%;
+      transition: transform 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transform-style: preserve-3d;
+    }
+
+    .card-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      width: 100%;
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+    }
+
+    .card-back {
+      transform: rotateY(180deg);
+    }
+
+    /* Animasi mengambang lembut untuk ilustrasi */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+    .animate-float {
+      animation: floatSlow 4s ease-in-out infinite;
+    }
+
+    /* Animasi lingkaran pernapasan 4-4-4 */
+    .breath-circle {
+      transition: transform 4s ease-in-out, background-color 1s ease;
+    }
+
+    /* Kustomisasi scrollbar halus */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F3F4F6;
+      border-radius: 10px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #D1D5DB;
+      border-radius: 10px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #9CA3AF;
+    }
+
+    /* Custom Range Slider untuk Skala Intensitas Emosi */
+    input[type=range].emotion-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 12px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #FECDD3 0%, #FDA4AF 50%, #FB7185 100%);
+      outline: none;
+    }
+    input[type=range].emotion-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #E11D48;
+      border: 4px solid #FFFFFF;
+      box-shadow: 0 4px 10px rgba(225, 29, 72, 0.35);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    input[type=range].emotion-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+  </style>
+</head>
+<body class="text-slate-800 font-sans antialiased selection:bg-rose-200 selection:text-rose-900">
+
+  <!-- Toast / Notifikasi Non-Blocking (Pengganti alert) -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-xs sm:max-w-sm"></div>
+
+  <!-- Header Minimalis & Kontrol Suara Lembut -->
+  <header class="w-full max-w-5xl mx-auto px-4 pt-4 pb-2 flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-rose-200 via-amber-100 to-violet-200 flex items-center justify-center shadow-sm border border-white">
+        <span class="text-xl" aria-hidden="true">💛</span>
+      </div>
+      <div>
+        <span class="font-display font-extrabold text-sm sm:text-base tracking-tight text-slate-800 block leading-tight">EMOTION CARD GAME</span>
+        <span class="text-[11px] sm:text-xs text-slate-500 font-medium">Layanan Bimbingan &amp; Konseling (BK)</span>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button id="btn-sound-toggle" onclick="toggleSound()" title="Suara Efek Lembut" class="px-3 py-2 rounded-2xl bg-white/80 hover:bg-white text-slate-600 text-xs sm:text-sm font-semibold shadow-sm border border-slate-200/70 transition flex items-center gap-1.5">
+        <span id="sound-icon">🔔</span>
+        <span class="hidden sm:inline" id="sound-label">Suara Aktif</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Kontainer Utama Aplikasi -->
+  <main class="w-full max-w-5xl mx-auto px-4 py-4 sm:py-6">
+
+    <!-- =====================================================================
+         1. HALAMAN UTAMA (HOME SCREEN)
+    ====================================================================== -->
+    <section id="screen-home" class="transition-all duration-500">
+      <div class="bg-white/85 backdrop-blur-md rounded-3xl shadow-xl shadow-slate-200/50 border border-white p-6 sm:p-10 text-center relative overflow-hidden">
+        
+        <!-- Dekorasi Sudut Pastel -->
+        <div class="absolute -top-12 -left-12 w-40 h-40 rounded-full bg-rose-100/70 blur-2xl pointer-events-none"></div>
+        <div class="absolute -bottom-12 -right-12 w-44 h-44 rounded-full bg-violet-100/70 blur-2xl pointer-events-none"></div>
+
+        <!-- Badge Tema -->
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-50 border border-amber-200/80 text-amber-800 text-xs sm:text-sm font-semibold mb-5">
+          <span>🌱</span>
+          <span>Pendampingan Sosial-Emosional &amp; Regulasi Emosi</span>
+        </div>
+
+        <!-- Ilustrasi Ekspresi Emosi Ramah Murid (SVG Kustom) -->
+        <div class="flex justify-center items-center gap-3 sm:gap-5 mb-6 animate-float">
+          <!-- Ekspresi Senang / Tenang -->
+          <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-emerald-100 border-2 border-emerald-200 flex items-center justify-center shadow-sm transform -rotate-6">
+            <svg class="w-10 h-10" viewBox="0 0 64 64" fill="none">
+              <circle cx="32" cy="32" r="24" fill="#A7F3D0"/>
+              <path d="M21 27C22.5 24.5 25.5 24.5 27 27" stroke="#065F46" stroke-width="3" stroke-linecap="round"/>
+              <path d="M37 27C38.5 24.5 41.5 24.5 43 27" stroke="#065F46" stroke-width="3" stroke-linecap="round"/>
+              <path d="M23 37C25.5 42 38.5 42 41 37" stroke="#065F46" stroke-width="3.2" stroke-linecap="round"/>
+              <circle cx="19" cy="33" r="3" fill="#FCA5A5" opacity="0.7"/>
+              <circle cx="45" cy="33" r="3" fill="#FCA5A5" opacity="0.7"/>
+            </svg>
+          </div>
+          <!-- Ekspresi Berpikir / Penasaran -->
+          <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-amber-100 border-2 border-amber-200 flex items-center justify-center shadow-md z-10">
+            <svg class="w-12 h-12" viewBox="0 0 64 64" fill="none">
+              <circle cx="32" cy="32" r="25" fill="#FDE68A"/>
+              <circle cx="24" cy="27" r="2.8" fill="#92400E"/>
+              <circle cx="40" cy="27" r="2.8" fill="#92400E"/>
+              <path d="M26 39C29 37.5 35 37.5 38 39" stroke="#92400E" stroke-width="3" stroke-linecap="round"/>
+              <path d="M36 20C38.5 18.5 42 19 43.5 20.5" stroke="#92400E" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <!-- Ekspresi Haru / Hangat -->
+          <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-rose-100 border-2 border-rose-200 flex items-center justify-center shadow-sm transform rotate-6">
+            <svg class="w-10 h-10" viewBox="0 0 64 64" fill="none">
+              <circle cx="32" cy="32" r="24" fill="#FECDD3"/>
+              <circle cx="24" cy="28" r="2.6" fill="#9F1239"/>
+              <circle cx="40" cy="28" r="2.6" fill="#9F1239"/>
+              <path d="M26 38C28.5 40.5 35.5 40.5 38 38" stroke="#9F1239" stroke-width="3" stroke-linecap="round"/>
+              <path d="M46 16C47.5 14 50.5 14.5 51 16.8C51.5 19 46 23 46 23C46 23 40.5 19 41 16.8C41.5 14.5 44.5 14 46 16Z" fill="#FB7185"/>
+            </svg>
+          </div>
+          <!-- Ekspresi Reflektif / Damai -->
+          <div class="hidden sm:flex w-16 h-16 rounded-2xl bg-violet-100 border-2 border-violet-200 items-center justify-center shadow-sm transform -rotate-3">
+            <svg class="w-10 h-10" viewBox="0 0 64 64" fill="none">
+              <circle cx="32" cy="32" r="24" fill="#DDD6FE"/>
+              <path d="M21 28C23 30 26 30 28 28" stroke="#5B21B6" stroke-width="3" stroke-linecap="round"/>
+              <path d="M36 28C38 30 41 30 43 28" stroke="#5B21B6" stroke-width="3" stroke-linecap="round"/>
+              <path d="M27 38C30 40 34 40 37 38" stroke="#5B21B6" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Judul & Slogan -->
+        <h1 class="font-display font-black text-3xl sm:text-5xl text-slate-800 tracking-tight mb-3">
+          EMOTION CARD GAME
+        </h1>
+        <p class="font-display font-bold text-lg sm:text-2xl text-rose-600 mb-4">
+          “Kenali Emosimu, Pahami Dirimu, Kelola Perasaanmu!”
+        </p>
+        <p class="text-slate-600 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed mb-8">
+          Ruang aman dan nyaman untuk mengeksplorasi perasaanmu melalui 4 tahapan kartu interaktif. Tidak ada jawaban benar atau salah—setiap perasaanmu valid dan berharga.
+        </p>
+
+        <!-- Pilihan Mode Bermain -->
+        <div class="max-w-xl mx-auto mb-8">
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">
+            Pilih Mode Pendampingan
+          </label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
+            <button type="button" id="mode-individu" onclick="selectMode('individu')" class="p-4 rounded-2xl border-2 border-rose-400 bg-rose-50/70 transition flex items-start gap-3 shadow-sm">
+              <span class="text-2xl mt-0.5">🧘</span>
+              <div>
+                <div class="font-display font-bold text-slate-800 text-sm sm:text-base flex items-center gap-1.5">
+                  <span>Mode Individu</span>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full bg-rose-200 text-rose-800 font-bold">Utama</span>
+                </div>
+                <p class="text-xs text-slate-600 mt-1">Refleksi mandiri secara pribadi dan tenang sesuai ritmemu sendiri.</p>
+              </div>
+            </button>
+
+            <button type="button" id="mode-pendampingan" onclick="selectMode('pendampingan')" class="p-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-violet-300 transition flex items-start gap-3">
+              <span class="text-2xl mt-0.5">🤝</span>
+              <div>
+                <div class="font-display font-bold text-slate-800 text-sm sm:text-base">
+                  Pendampingan BK / Kelompok
+                </div>
+                <p class="text-xs text-slate-600 mt-1">Bermain bersama Guru BK/teman dengan layar privasi jawaban otomatis.</p>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Ringkasan 4 Kategori Kartu -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 max-w-3xl mx-auto mb-8">
+          <div class="p-3 rounded-2xl bg-rose-100/80 border border-rose-200 text-rose-900">
+            <div class="text-xl mb-1">🛑</div>
+            <div class="font-display font-extrabold text-sm">1. STOP</div>
+            <div class="text-[11px] opacity-85">Kenali Perasaan</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-amber-100/80 border border-amber-200 text-amber-900">
+            <div class="text-xl mb-1">💭</div>
+            <div class="font-display font-extrabold text-sm">2. THINK</div>
+            <div class="text-[11px] opacity-85">Pahami Penyebab</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-emerald-100/80 border border-emerald-200 text-emerald-900">
+            <div class="text-xl mb-1">🌿</div>
+            <div class="font-display font-extrabold text-sm">3. ACT</div>
+            <div class="text-[11px] opacity-85">Kelola Positif</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-violet-100/80 border border-violet-200 text-violet-900">
+            <div class="text-xl mb-1">✨</div>
+            <div class="font-display font-extrabold text-sm">4. REFLEKSI</div>
+            <div class="text-[11px] opacity-85">Lihat Perubahan</div>
+          </div>
+        </div>
+
+        <!-- Tombol Aksi Utama -->
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
+          <button onclick="startGame()" class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 text-white font-display font-extrabold text-base sm:text-lg shadow-lg shadow-rose-200 hover:shadow-xl transform hover:-translate-y-0.5 transition flex items-center justify-center gap-2.5">
+            <span>🎮</span>
+            <span>MULAI BERMAIN</span>
+          </button>
+
+          <button onclick="toggleGuideModal(true)" class="w-full sm:w-auto px-7 py-4 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 font-display font-bold text-base sm:text-lg border-2 border-slate-200 hover:border-slate-300 shadow-sm transition flex items-center justify-center gap-2">
+            <span>📖</span>
+            <span>PETUNJUK PERMAINAN</span>
+          </button>
+        </div>
+
+        <!-- Jaminan Privasi Singkat -->
+        <p class="mt-6 text-xs text-slate-500 flex items-center justify-center gap-1.5">
+          <span>🔒</span>
+          <span>Catatan pribadimu bersifat rahasia, hanya tersimpan di perangkat ini, dan dapat dilewati kapan saja.</span>
+        </p>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         2. HALAMAN PERMAINAN KARTU INTERAKTIF (GAMEPLAY SCREEN)
+    ====================================================================== -->
+    <section id="screen-game" class="hidden transition-all duration-500">
+      
+      <!-- Indikator Kemajuan Permainan (Progress Bar & Stepper 4 Tahap) -->
+      <div class="bg-white/90 backdrop-blur-md rounded-3xl p-4 sm:p-5 shadow-sm border border-white mb-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span id="badge-mode-active" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600">
+              🧘 Mode Individu
+            </span>
+            <span id="overall-progress-text" class="text-xs sm:text-sm font-bold text-slate-600">
+              Kemajuan: 1 dari 24 Kartu
+            </span>
+          </div>
+          <span id="overall-progress-percent" class="text-xs sm:text-sm font-extrabold text-rose-600">
+            4%
+          </span>
+        </div>
+
+        <!-- Progress Bar Keseluruhan -->
+        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden mb-4">
+          <div id="overall-progress-bar" class="h-full bg-gradient-to-r from-rose-400 via-amber-400 via-emerald-400 to-violet-400 rounded-full transition-all duration-500" style="width: 4%;"></div>
+        </div>
+
+        <!-- Indikator 4 Tahapan -->
+        <div class="grid grid-cols-4 gap-1.5 sm:gap-3" id="stage-indicators">
+          <!-- Diisi dinamis oleh JS -->
+        </div>
+      </div>
+
+      <!-- Banner Tahapan Aktif -->
+      <div id="stage-banner" class="rounded-3xl p-4 sm:p-5 mb-5 border transition-colors duration-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-3.5">
+          <div id="stage-icon-box" class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shadow-sm shrink-0 bg-white/80">
+            🛑
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span id="stage-pill" class="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/80">
+                TAHAP 1 DARI 4
+              </span>
+              <span id="card-counter-pill" class="text-xs font-bold opacity-85">
+                Kartu 1 / 6
+              </span>
+            </div>
+            <h2 id="stage-title" class="font-display font-extrabold text-base sm:text-xl mt-0.5">
+              KARTU STOP – Yuk, Berhenti Sejenak dan Kenali Perasaanmu
+            </h2>
+          </div>
+        </div>
+      </div>
+
+      <!-- Area Kartu Interaktif (3D Flip Card) -->
+      <div class="perspective-1000 max-w-3xl mx-auto mb-6">
+        <div id="flashcard-inner" class="card-inner">
+          
+          <!-- SISI DEPAN KARTU (Tertutup - Siap Dibuka dengan Animasi Flip) -->
+          <div id="card-front-face" onclick="flipCard(true)" class="card-face cursor-pointer rounded-3xl p-8 sm:p-12 text-center shadow-xl border-4 border-white transition-all hover:scale-[1.01] flex flex-col items-center justify-center min-h-[340px] sm:min-h-[380px]">
+            <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-white/90 shadow-md flex items-center justify-center text-4xl sm:text-5xl mb-5 animate-float" id="front-card-emoji">
+              🛑
+            </div>
+            <span id="front-card-badge" class="px-4 py-1 rounded-full bg-white/80 text-xs font-extrabold uppercase tracking-widest mb-3">
+              KARTU STOP • #1
+            </span>
+            <h3 class="font-display font-black text-2xl sm:text-3xl mb-3">
+              Kartu Pertanyaan Siap Dibuka!
+            </h3>
+            <p class="text-sm sm:text-base opacity-85 max-w-md mb-6">
+              Tarik napas perlahan, lalu ketuk kartu ini untuk membuka pertanyaan refleksimu.
+            </p>
+            <button type="button" class="px-6 py-3 rounded-2xl bg-white text-slate-800 font-display font-extrabold text-sm sm:text-base shadow-md hover:shadow-lg transition flex items-center gap-2">
+              <span>✨</span>
+              <span>Buka Kartu Sekarang</span>
+            </button>
+          </div>
+
+          <!-- SISI BELAKANG KARTU (Terbuka - Menampilkan Pertanyaan & Kolom Refleksi Pribadi) -->
+          <div id="card-back-face" class="card-face card-back absolute top-0 left-0 rounded-3xl bg-white shadow-xl border-2 p-6 sm:p-8 flex flex-col justify-between min-h-[340px] sm:min-h-[380px]">
+            <div>
+              <!-- Header Kartu Terbuka -->
+              <div class="flex items-center justify-between gap-2 pb-4 mb-5 border-b border-slate-100">
+                <div class="flex items-center gap-2">
+                  <span id="back-card-tag" class="px-3 py-1 rounded-xl text-xs font-extrabold uppercase tracking-wider">
+                    STOP • Kartu 1/6
+                  </span>
+                  <span id="card-status-badge" class="px-2.5 py-1 rounded-xl text-xs font-semibold bg-slate-100 text-slate-500">
+                    Belum dijawab
+                  </span>
+                </div>
+                <button type="button" onclick="flipCard(false)" title="Tutup kembali sisi depan kartu" class="text-xs font-semibold text-slate-400 hover:text-slate-600 px-2.5 py-1 rounded-lg hover:bg-slate-100 transition">
+                  🔄 Balik Kartu
+                </button>
+              </div>
+
+              <!-- Pertanyaan Utama Kartu -->
+              <div class="mb-6">
+                <p id="card-purpose-hint" class="text-xs font-semibold text-slate-400 mb-1.5 hidden"></p>
+                <h3 id="card-question-text" class="font-display font-extrabold text-xl sm:text-2xl text-slate-800 leading-snug">
+                  Apa yang sedang kamu rasakan saat ini?
+                </h3>
+              </div>
+
+              <!-- WIDGET INTERAKTIF KHUSUS KARTU TERTENTU -->
+              <!-- 1. Pemilih Ekspresi Emosi (Untuk Kartu STOP #2) -->
+              <div id="widget-emotion-picker" class="hidden mb-6 p-4 rounded-2xl bg-rose-50/70 border border-rose-100">
+                <p class="text-xs font-bold text-rose-800 mb-3">Pilih ekspresi emosi yang paling mendekati perasaanmu (boleh pilih lebih dari satu):</p>
+                <div class="grid grid-cols-3 sm:grid-cols-6 gap-2" id="emotion-buttons-grid">
+                  <!-- Diisi lewat JS -->
+                </div>
+              </div>
+
+              <!-- 2. Skala Intensitas Emosi 1-10 (Untuk Kartu STOP #3) -->
+              <div id="widget-intensity-slider" class="hidden mb-6 p-4 rounded-2xl bg-rose-50/70 border border-rose-100">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xs font-bold text-rose-800">Seberapa kuat perasaanmu sekarang?</span>
+                  <span id="intensity-value-display" class="px-3 py-1 rounded-full bg-rose-500 text-white font-display font-extrabold text-sm">
+                    5 / 10 (Sedang)
+                  </span>
+                </div>
+                <input type="range" id="intensity-range-input" min="1" max="10" value="5" oninput="updateIntensitySlider(this.value)" class="w-full emotion-slider my-2" />
+                <div class="flex justify-between text-[11px] font-semibold text-rose-700/80 mt-1">
+                  <span>1 • Sangat Ringan</span>
+                  <span>5 • Cukup Terasa</span>
+                  <span>10 • Sangat Kuat</span>
+                </div>
+              </div>
+
+              <!-- 3. Latihan Pernapasan Tenang 4-4-4 (Untuk Kartu ACT #2) -->
+              <div id="widget-breathing-exercise" class="hidden mb-6 p-4 rounded-2xl bg-emerald-50/80 border border-emerald-200 text-center">
+                <p class="text-xs font-bold text-emerald-800 mb-3">Yuk, coba latihan napas tenang selama 12 detik sebelum menulis:</p>
+                <div class="flex flex-col items-center justify-center">
+                  <div id="breath-circle" class="breath-circle w-24 h-24 rounded-full bg-emerald-200/90 border-4 border-emerald-400 flex items-center justify-center text-emerald-950 font-display font-extrabold text-xs text-center p-2 shadow-inner">
+                    Siap?
+                  </div>
+                  <button type="button" id="btn-start-breath" onclick="startBreathingExercise()" class="mt-3 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
+                    🌬️ Mulai Latihan Napas (4-4-4)
+                  </button>
+                </div>
+              </div>
+
+              <!-- Kolom Jawaban / Refleksi Pribadi -->
+              <div id="reflection-input-wrapper" class="transition-all">
+                <div class="flex items-center justify-between mb-2">
+                  <label for="reflection-textarea" class="text-xs sm:text-sm font-bold text-slate-700 flex items-center gap-1.5">
+                    <span>✍️</span>
+                    <span>Catatan Refleksi Pribadimu (Rahasia &amp; Aman):</span>
+                  </label>
+                  <button type="button" id="btn-toggle-blur" onclick="toggleInputPrivacy()" class="text-xs font-semibold text-slate-500 hover:text-slate-800 flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100">
+                    <span id="blur-icon">👁️</span>
+                    <span id="blur-text">Sembunyikan Teks</span>
+                  </button>
+                </div>
+                <textarea 
+                  id="reflection-textarea" 
+                  rows="4" 
+                  placeholder="Tuliskan apa pun yang kamu rasakan atau pikirkan di sini dengan jujur... Tidak ada jawaban benar atau salah."
+                  oninput="handleTextareaInput()"
+                  class="w-full rounded-2xl border-2 border-slate-200 focus:border-rose-400 focus:ring-4 focus:ring-rose-100 p-3.5 text-sm sm:text-base text-slate-800 placeholder:text-slate-400 transition outline-none resize-none bg-slate-50/50 focus:bg-white"
+                ></textarea>
+                <div class="flex flex-wrap items-center justify-between gap-2 mt-2">
+                  <span class="text-[11px] text-slate-400">
+                    🔒 Tersimpan pribadi di perangkatmu. Kamu boleh melewati kartu jika belum siap menjawab.
+                  </span>
+                  <span id="save-indicator" class="text-xs font-bold text-emerald-600 opacity-0 transition-opacity">
+                    ✓ Tersimpan
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Panel Tombol Kontrol Permainan Lengkap -->
+      <div class="max-w-3xl mx-auto bg-white/90 backdrop-blur-md rounded-3xl p-4 sm:p-5 shadow-md border border-white">
+        <!-- Baris 1: Aksi Utama Kartu (Jawab Pertanyaan & Lewati Pertanyaan) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3">
+          <button type="button" id="btn-answer-card" onclick="handleAnswerButton()" class="w-full py-3.5 px-5 rounded-2xl bg-slate-800 hover:bg-slate-900 text-white font-display font-bold text-sm sm:text-base shadow-sm transition flex items-center justify-center gap-2">
+            <span>✍️</span>
+            <span id="btn-answer-label">Jawab Pertanyaan</span>
+          </button>
+
+          <button type="button" id="btn-skip-card" onclick="skipCurrentCard()" class="w-full py-3.5 px-5 rounded-2xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-display font-bold text-sm sm:text-base transition flex items-center justify-center gap-2">
+            <span>⏭️</span>
+            <span>Lewati Pertanyaan Ini</span>
+          </button>
+        </div>
+
+        <!-- Baris 2: Navigasi Kartu Sebelumnya & Berikutnya -->
+        <div class="grid grid-cols-2 gap-2.5 mb-3">
+          <button type="button" id="btn-prev-card" onclick="prevCard()" class="py-3 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:pointer-events-none text-slate-700 font-display font-bold text-sm transition flex items-center justify-center gap-1.5">
+            <span>⬅️</span>
+            <span>Kartu Sebelumnya</span>
+          </button>
+
+          <button type="button" id="btn-next-card" onclick="nextCard()" class="py-3 px-4 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-display font-bold text-sm shadow-sm transition flex items-center justify-center gap-1.5">
+            <span id="btn-next-label">Kartu Berikutnya</span>
+            <span>➡️</span>
+          </button>
+        </div>
+
+        <!-- Baris 3: Kembali ke Menu & Selesaikan Permainan -->
+        <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+          <button type="button" onclick="confirmReturnMenu()" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition flex items-center gap-1.5">
+            <span>🏠</span>
+            <span>Kembali ke Menu</span>
+          </button>
+
+          <button type="button" onclick="finishGame()" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-violet-100 hover:bg-violet-200 text-violet-900 transition flex items-center gap-1.5">
+            <span>🏁</span>
+            <span>Selesaikan Permainan</span>
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- =====================================================================
+         3. HALAMAN PENUTUP & RINGKASAN AKTIVITAS (CLOSING SCREEN)
+    ====================================================================== -->
+    <section id="screen-closing" class="hidden transition-all duration-500">
+      <div class="bg-white/90 backdrop-blur-md rounded-3xl shadow-xl border border-white p-6 sm:p-10 text-center relative overflow-hidden">
+        
+        <!-- Ilustrasi Perayaan Lembut -->
+        <div class="w-20 h-20 sm:w-24 sm:h-24 mx-auto rounded-3xl bg-gradient-to-br from-rose-100 via-amber-100 to-emerald-100 border-2 border-white shadow-md flex items-center justify-center text-4xl sm:text-5xl mb-5 animate-float">
+          🌈
+        </div>
+
+        <span class="inline-block px-4 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold uppercase tracking-wider mb-3">
+          Perjalanan Regulasi Emosi Selesai
+        </span>
+
+        <h2 class="font-display font-black text-2xl sm:text-4xl text-slate-800 mb-5">
+          Terima Kasih Sudah Berani Mengenali Perasaanmu!
+        </h2>
+
+        <!-- Pesan Penutup Wajib Sesuai Permintaan -->
+        <div class="max-w-2xl mx-auto p-6 sm:p-7 rounded-3xl bg-gradient-to-br from-rose-50 via-amber-50/70 to-violet-50 border-2 border-rose-200/80 shadow-inner mb-8">
+          <p class="font-display font-bold text-base sm:text-xl text-slate-800 leading-relaxed">
+            “Selamat! Kamu sudah menyelesaikan Emotion Card Game.<br/>
+            Ingat, semua emosi boleh dirasakan. Kamu tidak harus selalu bahagia. Belajarlah mengenali, memahami, dan mengelola perasaanmu dengan cara yang positif. Kamu berharga dan kamu tidak sendiri!”
+          </p>
+        </div>
+
+        <!-- Ringkasan Aktivitas yang Sudah Diselesaikan -->
+        <div class="max-w-3xl mx-auto text-left mb-8">
+          <h3 class="font-display font-extrabold text-lg text-slate-800 mb-3 flex items-center gap-2">
+            <span>📊</span>
+            <span>Ringkasan Aktivitas yang Kamu Selesaikan</span>
+          </h3>
+          <div id="summary-stats-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <!-- Diisi dinamis oleh JS -->
+          </div>
+        </div>
+
+        <!-- Bagian Privasi Catatan Refleksi Pribadi -->
+        <div class="max-w-3xl mx-auto text-left mb-8 bg-slate-50 rounded-3xl p-5 sm:p-6 border border-slate-200/80">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h4 class="font-display font-extrabold text-base text-slate-800 flex items-center gap-2">
+                <span>🔐</span>
+                <span>Catatan Refleksi Pribadimu (Terkunci untuk Privasi)</span>
+              </h4>
+              <p class="text-xs text-slate-500 mt-1">
+                Demi menjaga kerahasiaan perasaanmu dari orang di sekitarmu, catatan disembunyikan secara otomatis. Buka hanya jika kamu berada di tempat yang nyaman.
+              </p>
+            </div>
+            <button type="button" id="btn-reveal-journal" onclick="togglePrivateJournal()" class="shrink-0 px-4 py-2.5 rounded-2xl bg-violet-600 hover:bg-violet-700 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center justify-center gap-1.5">
+              <span>🔓</span>
+              <span id="reveal-journal-label">Buka Catatan Pribadiku</span>
+            </button>
+          </div>
+
+          <!-- Daftar Jawaban Pribadi (Hidden by Default) -->
+          <div id="private-journal-container" class="hidden mt-5 pt-5 border-t border-slate-200">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <span class="text-xs font-bold text-slate-600">Catatan ini hanya milikmu:</span>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="copyJournalToClipboard()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700 transition">
+                  📋 Salin Catatan
+                </button>
+                <button type="button" onclick="downloadJournalTxt()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700 transition">
+                  💾 Unduh (.txt)
+                </button>
+              </div>
+            </div>
+            <div id="private-journal-list" class="space-y-3 max-h-96 overflow-y-auto pr-1">
+              <!-- Diisi dinamis oleh JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Tombol Ulangi Permainan & Kembali ke Menu -->
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+          <button type="button" onclick="restartGame()" class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 text-white font-display font-extrabold text-base shadow-lg shadow-rose-200 transition flex items-center justify-center gap-2">
+            <span>🔄</span>
+            <span>Ulangi Permainan</span>
+          </button>
+
+          <button type="button" onclick="goToHome()" class="w-full sm:w-auto px-7 py-4 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 border-2 border-slate-200 font-display font-bold text-base transition flex items-center justify-center gap-2">
+            <span>🏠</span>
+            <span>Kembali ke Menu Utama</span>
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =====================================================================
+       MODAL 1: PETUNJUK PERMAINAN
+  ====================================================================== -->
+  <div id="modal-guide" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 shadow-2xl border border-white relative">
+      <div class="flex items-center justify-between pb-4 mb-5 border-b border-slate-100">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">📖</span>
+          <h3 class="font-display font-black text-xl sm:text-2xl text-slate-800">Petunjuk Permainan</h3>
+        </div>
+        <button onclick="toggleGuideModal(false)" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold transition">
+          ✕
+        </button>
+      </div>
+
+      <div class="space-y-4 text-sm sm:text-base text-slate-600 leading-relaxed">
+        <p class="bg-rose-50 border border-rose-100 p-4 rounded-2xl text-rose-900 font-medium">
+          💛 <strong>Selamat datang di Emotion Card Game!</strong> Permainan ini membantumu mengenali apa yang sedang kamu rasakan dan menemukan cara sehat untuk menghadapinya.
+        </p>
+
+        <div>
+          <h4 class="font-display font-extrabold text-slate-800 mb-2">4 Tahapan Kartu yang Akan Kamu Lalui:</h4>
+          <ul class="space-y-2.5">
+            <li class="p-3 rounded-2xl bg-rose-50/80 border border-rose-200 flex items-start gap-3">
+              <span class="text-xl">🛑</span>
+              <div>
+                <strong class="text-rose-900">1. STOP (Merah Muda):</strong> Berhenti sejenak dari aktivitasmu untuk menyadari emosi yang muncul di hati dan tubuhmu.
+              </div>
+            </li>
+            <li class="p-3 rounded-2xl bg-amber-50/80 border border-amber-200 flex items-start gap-3">
+              <span class="text-xl">💭</span>
+              <div>
+                <strong class="text-amber-900">2. THINK (Kuning):</strong> Berpikir jernih tentang penyebab perasaan itu dan dampak dari respons yang ingin kamu ambil.
+              </div>
+            </li>
+            <li class="p-3 rounded-2xl bg-emerald-50/80 border border-emerald-200 flex items-start gap-3">
+              <span class="text-xl">🌿</span>
+              <div>
+                <strong class="text-emerald-900">3. ACT (Hijau):</strong> Memilih tindakan positif dan aman untuk menenangkan diri serta menyampaikan perasaan dengan baik.
+              </div>
+            </li>
+            <li class="p-3 rounded-2xl bg-violet-50/80 border border-violet-200 flex items-start gap-3">
+              <span class="text-xl">✨</span>
+              <div>
+                <strong class="text-violet-900">4. REFLEKSI (Ungu):</strong> Melihat kembali perubahan perasaanmu setelah berproses dan mengambil pelajaran berharga.
+              </div>
+            </li>
+          </ul>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+          <h4 class="font-display font-extrabold text-slate-800 mb-1.5">Aturan Kenyamanan &amp; Privasi:</h4>
+          <ul class="list-disc list-inside space-y-1 text-xs sm:text-sm text-slate-600">
+            <li><strong>Tidak ada skor benar atau salah.</strong> Semua perasaanmu wajar untuk dirasakan.</li>
+            <li>Kamu bebas <strong>melewati pertanyaan</strong> jika merasa belum nyaman menjawabnya.</li>
+            <li>Jawabanmu bersifat <strong>pribadi dan rahasia</strong>, tidak ditampilkan kepada teman lain tanpa persetujuanmu.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="mt-6 text-right">
+        <button onclick="toggleGuideModal(false)" class="w-full sm:w-auto px-6 py-3 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-display font-extrabold text-sm sm:text-base transition">
+          Mengerti, Siap Bermain! ✨
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 2: PESAN MOTIVASI SETELAH MENYELESAIKAN SATU KATEGORI
+  ====================================================================== -->
+  <div id="modal-motivation" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+    <div id="motivation-card-box" class="bg-white rounded-3xl max-w-md w-full p-7 text-center shadow-2xl border-4 border-white transform transition-all">
+      <div id="motivation-emoji" class="w-20 h-20 mx-auto rounded-3xl flex items-center justify-center text-4xl mb-4 shadow-sm animate-float">
+        🌟
+      </div>
+      <span id="motivation-badge" class="inline-block px-3.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider mb-2">
+        TAHAP SELESAI!
+      </span>
+      <h3 id="motivation-title" class="font-display font-black text-2xl text-slate-800 mb-3">
+        Hebat Sekali!
+      </h3>
+      <p id="motivation-message" class="text-sm sm:text-base text-slate-600 leading-relaxed mb-6">
+        Kamu sudah menyelesaikan tahap ini dengan sangat baik.
+      </p>
+      <button type="button" id="btn-continue-next-stage" onclick="closeMotivationAndContinue()" class="w-full py-3.5 px-6 rounded-2xl text-white font-display font-extrabold text-base shadow-md transition">
+        Lanjut ke Tahap Berikutnya ➡️
+      </button>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 3: KONFIRMASI KELUAR KE MENU / ULANGI (Pengganti confirm())
+  ====================================================================== -->
+  <div id="modal-confirm" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl border border-slate-100">
+      <div class="text-4xl mb-3">🤔</div>
+      <h3 id="confirm-title" class="font-display font-extrabold text-lg text-slate-800 mb-2">Kembali ke Menu Utama?</h3>
+      <p id="confirm-desc" class="text-xs sm:text-sm text-slate-600 mb-6">
+        Progres permainanmu saat ini tetap tersimpan selama halaman tidak ditutup. Kamu bisa melanjutkan kapan saja.
+      </p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="closeConfirmModal()" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+          Batal
+        </button>
+        <button type="button" id="confirm-action-btn" class="py-2.5 px-4 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-sm transition">
+          Ya, Lanjutkan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       LOGIKA INTERAKTIF JAVASCRIPT
+  ====================================================================== -->
+  <script>
+    // -----------------------------------------------------------------------
+    // 1. DATA LENGKAP 4 KATEGORI KARTU (MASING-MASING 6 PERTANYAAN = 24 KARTU)
+    // -----------------------------------------------------------------------
+    const GAME_STAGES = [
+      {
+        id: 'stop',
+        name: 'STOP',
+        fullTitle: 'KARTU STOP – Yuk, Berhenti Sejenak dan Kenali Perasaanmu',
+        shortDesc: 'Berhenti sejenak dan kenali perasaanmu',
+        emoji: '🛑',
+        theme: {
+          bgLight: 'bg-rose-100',
+          bgSoft: 'bg-rose-50',
+          border: 'border-rose-300',
+          textDark: 'text-rose-900',
+          badgeBg: 'bg-rose-200 text-rose-900',
+          btnBg: 'bg-rose-500 hover:bg-rose-600',
+          frontGradient: 'bg-gradient-to-br from-rose-100 via-pink-100 to-rose-200 text-rose-950'
+        },
+        motivation: {
+          title: 'Hebat! Kamu Berhasil Berhenti Sejenak 🛑',
+          message: 'Mengakui dan mengenali apa yang sedang kamu rasakan adalah langkah pertama yang paling berani. Terima kasih sudah mendengarkan dirimu sendiri!'
+        },
+        cards: [
+          {
+            id: 'stop-1',
+            question: 'Apa yang sedang kamu rasakan saat ini?',
+            hint: 'Tuliskan kata atau kalimat sederhana yang menggambarkan isi hatimu detik ini.'
+          },
+          {
+            id: 'stop-2',
+            question: 'Apakah kamu sedang merasa senang, sedih, marah, takut, kecewa, atau cemas?',
+            hint: 'Klik ikon ekspresi di bawah ini atau ceritakan campuran perasaan yang kamu alami.',
+            widget: 'emotion-picker'
+          },
+          {
+            id: 'stop-3',
+            question: 'Seberapa kuat emosi yang sedang kamu rasakan?',
+            hint: 'Geser skala 1–10 untuk menunjukkan seberapa besar perasaan itu hadir saat ini.',
+            widget: 'intensity-slider'
+          },
+          {
+            id: 'stop-4',
+            question: 'Di bagian tubuh mana kamu merasakan emosi itu?',
+            hint: 'Contoh: dada terasa berdebar, perut tegang, bahu kaku, tenggorokan tercekat, atau wajah terasa hangat.'
+          },
+          {
+            id: 'stop-5',
+            question: 'Jika perasaanmu saat ini digambarkan seperti cuaca, cuaca apa yang paling cocok? Mengapa?',
+            hint: 'Misalnya: mendung berawan, hujan deras, angin kencang, atau cerah berangin.'
+          },
+          {
+            id: 'stop-6',
+            question: 'Beri dirimu waktu 5 detik untuk berhenti sejenak dan tarik napas. Apa yang kamu sadari setelah berhenti sebentar?',
+            hint: 'Perhatikan apakah pikiranmu terasa sedikit lebih jelas setelah jeda singkat tadi.'
+          }
+        ]
+      },
+      {
+        id: 'think',
+        name: 'THINK',
+        fullTitle: 'KARTU THINK – Yuk, Pahami Apa yang Membuatmu Merasa Begitu',
+        shortDesc: 'Pahami apa yang membuatmu merasa begitu',
+        emoji: '💭',
+        theme: {
+          bgLight: 'bg-amber-100',
+          bgSoft: 'bg-amber-50',
+          border: 'border-amber-300',
+          textDark: 'text-amber-900',
+          badgeBg: 'bg-amber-200 text-amber-900',
+          btnBg: 'bg-amber-500 hover:bg-amber-600',
+          frontGradient: 'bg-gradient-to-br from-amber-100 via-yellow-100 to-amber-200 text-amber-950'
+        },
+        motivation: {
+          title: 'Luar Biasa! Pikiranmu Semakin Jernih 💭',
+          message: 'Kamu sudah meluangkan waktu untuk memahami akar perasaanmu tanpa terburu-buru bereaksi. Ini menunjukkan kedewasaan dan kepedulian pada dirimu!'
+        },
+        cards: [
+          {
+            id: 'think-1',
+            question: 'Apa yang menyebabkan kamu merasakan emosi tersebut?',
+            hint: 'Ceritakan peristiwa atau hal yang memicu perasaan ini muncul.'
+          },
+          {
+            id: 'think-2',
+            question: 'Apakah ada perkataan atau tindakan orang lain yang membuatmu merasa seperti itu?',
+            hint: 'Tuliskan apa yang terjadi tanpa harus menyalahkan dirimu sendiri.'
+          },
+          {
+            id: 'think-3',
+            question: 'Apa yang sebenarnya kamu harapkan dari situasi tersebut?',
+            hint: 'Memahami harapanmu membantu kamu tahu apa yang sebenarnya kamu butuhkan.'
+          },
+          {
+            id: 'think-4',
+            question: 'Apakah respons yang ingin kamu lakukan dapat menyakiti dirimu atau orang lain?',
+            hint: 'Pikirkan dengan jujur dampak ucapan atau tindakan spontanmu.'
+          },
+          {
+            id: 'think-5',
+            question: 'Apa yang mungkin terjadi jika kamu langsung bertindak mengikuti emosimu?',
+            hint: 'Bayangkan konsekuensi jangka pendek dan jangka panjangnya.'
+          },
+          {
+            id: 'think-6',
+            question: 'Apakah ada cara lain untuk menghadapi situasi tersebut dengan lebih baik?',
+            hint: 'Coba temukan sudut pandang baru yang lebih menenangkan dan bijaksana.'
+          }
+        ]
+      },
+      {
+        id: 'act',
+        name: 'ACT',
+        fullTitle: 'KARTU ACT – Yuk, Pilih Cara Positif untuk Mengelola Emosimu',
+        shortDesc: 'Pilih cara positif untuk mengelola emosimu',
+        emoji: '🌿',
+        theme: {
+          bgLight: 'bg-emerald-100',
+          bgSoft: 'bg-emerald-50',
+          border: 'border-emerald-300',
+          textDark: 'text-emerald-900',
+          badgeBg: 'bg-emerald-200 text-emerald-900',
+          btnBg: 'bg-emerald-500 hover:bg-emerald-600',
+          frontGradient: 'bg-gradient-to-br from-emerald-100 via-teal-100 to-emerald-200 text-emerald-950'
+        },
+        motivation: {
+          title: 'Keren! Kamu Memilih Langkah Positif 🌿',
+          message: 'Mengelola emosi bukan berarti memendamnya, melainkan menyalurkannya dengan cara yang aman dan sehat. Kamu sudah melakukannya dengan hebat!'
+        },
+        cards: [
+          {
+            id: 'act-1',
+            question: 'Apa yang bisa kamu lakukan untuk menenangkan dirimu?',
+            hint: 'Tujuan: Menentukan tindakan positif yang tepat untuk mengelola emosimu (misal: minum air putih, mendengarkan musik tenang, menggambar).'
+          },
+          {
+            id: 'act-2',
+            question: 'Apakah kamu sudah mencoba menarik napas secara perlahan?',
+            hint: 'Gunakan panduan lingkaran napas di bawah ini jika ingin mencobanya langsung.',
+            widget: 'breathing-exercise'
+          },
+          {
+            id: 'act-3',
+            question: 'Apakah kamu membutuhkan waktu untuk menyendiri dan menenangkan pikiran?',
+            hint: 'Mengambil jarak sejenak dari keramaian adalah hal yang wajar dan sehat.'
+          },
+          {
+            id: 'act-4',
+            question: 'Kepada siapa kamu bisa bercerita ketika sedang menghadapi masalah?',
+            hint: 'Misalnya: Guru BK, orang tua, wali kelas, kakak, atau sahabat yang kamu percaya.'
+          },
+          {
+            id: 'act-5',
+            question: 'Apa tindakan positif yang bisa kamu lakukan untuk mengatasi masalah tersebut?',
+            hint: 'Pilih satu langkah kecil yang nyata dan bisa kamu lakukan hari ini.'
+          },
+          {
+            id: 'act-6',
+            question: 'Bagaimana cara menyampaikan perasaanmu tanpa menyakiti orang lain?',
+            hint: 'Gunakan kalimat "Aku merasa ... ketika ... dan aku berharap ...".'
+          }
+        ]
+      },
+      {
+        id: 'refleksi',
+        name: 'REFLEKSI',
+        fullTitle: 'KARTU REFLEKSI – Yuk, Lihat Kembali Perubahan yang Kamu Rasakan',
+        shortDesc: 'Lihat kembali perubahan yang kamu rasakan',
+        emoji: '✨',
+        theme: {
+          bgLight: 'bg-violet-100',
+          bgSoft: 'bg-violet-50',
+          border: 'border-violet-300',
+          textDark: 'text-violet-900',
+          badgeBg: 'bg-violet-200 text-violet-900',
+          btnBg: 'bg-violet-500 hover:bg-violet-600',
+          frontGradient: 'bg-gradient-to-br from-violet-100 via-purple-100 to-violet-200 text-violet-950'
+        },
+        motivation: {
+          title: 'Selamat! Semua Tahapan Selesai ✨',
+          message: 'Kamu telah menyelesaikan seluruh perjalanan refleksi diri hari ini. Mari lihat ringkasan perjalananmu!'
+        },
+        cards: [
+          {
+            id: 'ref-1',
+            question: 'Bagaimana perasaanmu setelah melakukan aktivitas tadi?',
+            hint: 'Bandingkan perasaanmu sekarang dengan saat pertama kali membuka permainan.'
+          },
+          {
+            id: 'ref-2',
+            question: 'Apakah emosimu sudah lebih tenang dibandingkan sebelumnya?',
+            hint: 'Tidak apa-apa jika belum sepenuhnya hilang; perubahan kecil pun sangat berarti.'
+          },
+          {
+            id: 'ref-3',
+            question: 'Aktivitas apa yang paling membantumu mengelola emosi?',
+            hint: 'Catat aktivitas ini sebagai "pertolongan pertama" saat emosimu muncul lagi nanti.'
+          },
+          {
+            id: 'ref-4',
+            question: 'Apa yang kamu pelajari dari kegiatan ini?',
+            hint: 'Tuliskan satu hal baru yang kamu sadari tentang dirimu dan perasaanmu.'
+          },
+          {
+            id: 'ref-5',
+            question: 'Jika menghadapi situasi yang sama, apa yang akan kamu lakukan?',
+            hint: 'Rancang respons positif yang ingin kamu praktikkan di masa depan.'
+          },
+          {
+            id: 'ref-6',
+            question: 'Apa satu hal yang ingin kamu perbaiki dalam cara mengelola emosimu?',
+            hint: 'Berikan apresiasi pada dirimu karena sudah mau terus belajar.'
+          }
+        ]
+      }
+    ];
+
+    // Daftar Pilihan Ekspresi Emosi untuk Kartu STOP #2
+    const EMOTION_OPTIONS = [
+      { label: 'Senang', emoji: '😊' },
+      { label: 'Sedih', emoji: '😢' },
+      { label: 'Marah', emoji: '😠' },
+      { label: 'Takut', emoji: '😨' },
+      { label: 'Kecewa', emoji: '😞' },
+      { label: 'Cemas', emoji: '😰' }
+    ];
+
+    // -----------------------------------------------------------------------
+    // 2. STATE APLIKASI
+    // -----------------------------------------------------------------------
+    let gameState = {
+      mode: 'individu', // 'individu' | 'pendampingan'
+      stageIndex: 0,    // 0..3
+      cardIndex: 0,     // 0..5
+      isFlipped: false,
+      isTextBlurred: false,
+      soundEnabled: true,
+      // Menyimpan jawaban per card.id: { text: string, status: 'unanswered' | 'answered' | 'skipped', selectedEmotions?: [], intensity?: number }
+      responses: {},
+      completedStages: {}
+    };
+
+    let breathTimer = null;
+
+    // -----------------------------------------------------------------------
+    // 3. AUDIO EFEK LEMBUT MENGGUNAKAN TONE.JS (TANPA URL EKSTERNAL)
+    // -----------------------------------------------------------------------
+    function playGentleSound(type = 'flip') {
+      if (!gameState.soundEnabled || typeof Tone === 'undefined') return;
+      try {
+        if (Tone.context.state !== 'running') {
+          Tone.start();
+        }
+        const synth = new Tone.Synth({
+          oscillator: { type: 'sine' },
+          envelope: { attack: 0.02, decay: 0.15, sustain: 0.05, release: 0.4 }
+        }).toDestination();
+        synth.volume.value = -14;
+
+        if (type === 'flip') {
+          synth.triggerAttackRelease('E5', '16n');
+        } else if (type === 'save') {
+          synth.triggerAttackRelease('G5', '16n');
+        } else if (type === 'stage') {
+          synth.triggerAttackRelease('C5', '8n');
+          setTimeout(() => synth.triggerAttackRelease('E5', '8n'), 110);
+          setTimeout(() => synth.triggerAttackRelease('G5', '4n'), 220);
+        }
+      } catch (e) {
+        // Abaikan jika browser memblokir autoplay audio sebelum interaksi
+      }
+    }
+
+    function toggleSound() {
+      gameState.soundEnabled = !gameState.soundEnabled;
+      document.getElementById('sound-icon').textContent = gameState.soundEnabled ? '🔔' : '🔕';
+      document.getElementById('sound-label').textContent = gameState.soundEnabled ? 'Suara Aktif' : 'Suara Mati';
+      showToast(gameState.soundEnabled ? 'Efek suara lembut diaktifkan' : 'Efek suara dimatikan');
+    }
+
+    // -----------------------------------------------------------------------
+    // 4. NOTIFIKASI TOAST & MODAL HELPER
+    // -----------------------------------------------------------------------
+    function showToast(message, bgClass = 'bg-slate-800 text-white') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = `${bgClass} px-4 py-3 rounded-2xl shadow-lg text-xs sm:text-sm font-semibold flex items-center gap-2 transform transition-all duration-300 translate-y-0 opacity-100`;
+      toast.innerHTML = `<span>✨</span><span>${message}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    function toggleGuideModal(show) {
+      const modal = document.getElementById('modal-guide');
+      if (show) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      } else {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 5. NAVIGASI HALAMAN UTAMA & MODE BERMAIN
+    // -----------------------------------------------------------------------
+    function selectMode(mode) {
+      gameState.mode = mode;
+      const btnInd = document.getElementById('mode-individu');
+      const btnPend = document.getElementById('mode-pendampingan');
+
+      if (mode === 'individu') {
+        btnInd.className = 'p-4 rounded-2xl border-2 border-rose-400 bg-rose-50/70 transition flex items-start gap-3 shadow-sm text-left';
+        btnPend.className = 'p-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-violet-300 transition flex items-start gap-3 text-left';
+        gameState.isTextBlurred = false;
+      } else {
+        btnPend.className = 'p-4 rounded-2xl border-2 border-violet-400 bg-violet-50/70 transition flex items-start gap-3 shadow-sm text-left';
+        btnInd.className = 'p-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-rose-300 transition flex items-start gap-3 text-left';
+        // Otomatis mengaktifkan perlindungan privasi teks jika bermain dalam mode kelompok/pendampingan
+        gameState.isTextBlurred = true;
+      }
+    }
+
+    function switchScreen(screenId) {
+      ['screen-home', 'screen-game', 'screen-closing'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById(screenId).classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function startGame() {
+      playGentleSound('flip');
+      switchScreen('screen-game');
+      renderGameUI();
+    }
+
+    function goToHome() {
+      switchScreen('screen-home');
+    }
+
+    function confirmReturnMenu() {
+      const modal = document.getElementById('modal-confirm');
+      document.getElementById('confirm-title').textContent = 'Kembali ke Menu Utama?';
+      document.getElementById('confirm-desc').textContent = 'Catatan refleksimu tetap tersimpan selama halaman ini belum ditutup.';
+      document.getElementById('confirm-action-btn').onclick = () => {
+        closeConfirmModal();
+        goToHome();
+      };
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById('modal-confirm');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // -----------------------------------------------------------------------
+    // 6. RENDER UI PERMAINAN & ANIMASI FLIP KARTU
+    // -----------------------------------------------------------------------
+    function getCurrentStage() {
+      return GAME_STAGES[gameState.stageIndex];
+    }
+
+    function getCurrentCard() {
+      return getCurrentStage().cards[gameState.cardIndex];
+    }
+
+    function getCardResponse(cardId) {
+      if (!gameState.responses[cardId]) {
+        gameState.responses[cardId] = {
+          text: '',
+          status: 'unanswered',
+          selectedEmotions: [],
+          intensity: 5
+        };
+      }
+      return gameState.responses[cardId];
+    }
+
+    function flipCard(openState) {
+      const inner = document.getElementById('flashcard-inner');
+      if (typeof openState === 'boolean') {
+        gameState.isFlipped = openState;
+      } else {
+        gameState.isFlipped = !gameState.isFlipped;
+      }
+
+      if (gameState.isFlipped) {
+        inner.classList.add('is-flipped');
+        playGentleSound('flip');
+        // Sesuaikan tinggi kontainer agar sisi belakang tidak terpotong
+        setTimeout(adjustCardContainerHeight, 50);
+      } else {
+        inner.classList.remove('is-flipped');
+        inner.style.minHeight = '360px';
+      }
+      updateAnswerButtonLabel();
+    }
+
+    function adjustCardContainerHeight() {
+      const inner = document.getElementById('flashcard-inner');
+      const backFace = document.getElementById('card-back-face');
+      if (gameState.isFlipped && backFace) {
+        inner.style.minHeight = Math.max(380, backFace.offsetHeight) + 'px';
+      }
+    }
+
+    function renderGameUI() {
+      stopBreathingExercise();
+      const stage = getCurrentStage();
+      const card = getCurrentCard();
+      const resp = getCardResponse(card.id);
+
+      // 1. Update Badge Mode & Progress Keseluruhan
+      const modeBadge = document.getElementById('badge-mode-active');
+      if (gameState.mode === 'individu') {
+        modeBadge.textContent = '🧘 Mode Individu';
+        modeBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800';
+      } else {
+        modeBadge.textContent = '🤝 Mode Pendampingan (Privasi Aktif)';
+        modeBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-violet-100 text-violet-800';
+      }
+
+      const globalCardNumber = (gameState.stageIndex * 6) + gameState.cardIndex + 1;
+      const totalCards = 24;
+      const percent = Math.round((globalCardNumber / totalCards) * 100);
+
+      document.getElementById('overall-progress-text').textContent = `Kartu ${globalCardNumber} dari ${totalCards}`;
+      document.getElementById('overall-progress-percent').textContent = `${percent}%`;
+      document.getElementById('overall-progress-bar').style.width = `${percent}%`;
+
+      // 2. Render Stepper 4 Tahapan
+      const stageIndicatorsEl = document.getElementById('stage-indicators');
+      stageIndicatorsEl.innerHTML = GAME_STAGES.map((st, idx) => {
+        const isCurrent = idx === gameState.stageIndex;
+        const isDone = idx < gameState.stageIndex || gameState.completedStages[st.id];
+        let styleClass = 'bg-slate-100 text-slate-400 border-transparent';
+        if (isCurrent) {
+          styleClass = `${st.theme.bgLight} ${st.theme.textDark} ${st.theme.border} shadow-sm scale-[1.02]`;
+        } else if (isDone) {
+          styleClass = `${st.theme.bgSoft} ${st.theme.textDark} border-transparent opacity-90`;
+        }
+        return `
+          <div class="p-2 sm:p-2.5 rounded-2xl border-2 text-center transition-all ${styleClass}">
+            <div class="text-sm sm:text-base">${isDone && !isCurrent ? '✅' : st.emoji}</div>
+            <div class="font-display font-extrabold text-[11px] sm:text-xs mt-0.5">${st.name}</div>
+          </div>
+        `;
+      }).join('');
+
+      // 3. Update Banner Tahapan Aktif
+      const banner = document.getElementById('stage-banner');
+      banner.className = `rounded-3xl p-4 sm:p-5 mb-5 border-2 transition-colors duration-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${stage.theme.bgLight} ${stage.theme.border} ${stage.theme.textDark}`;
+      document.getElementById('stage-icon-box').textContent = stage.emoji;
+      document.getElementById('stage-pill').textContent = `TAHAP ${gameState.stageIndex + 1} DARI 4`;
+      document.getElementById('card-counter-pill').textContent = `Kartu ${gameState.cardIndex + 1} / 6`;
+      document.getElementById('stage-title').textContent = stage.fullTitle;
+
+      // 4. Update Sisi Depan Kartu (Front Face)
+      const frontFace = document.getElementById('card-front-face');
+      frontFace.className = `card-face cursor-pointer rounded-3xl p-8 sm:p-12 text-center shadow-xl border-4 border-white transition-all hover:scale-[1.01] flex flex-col items-center justify-center min-h-[360px] ${stage.theme.frontGradient}`;
+      document.getElementById('front-card-emoji').textContent = stage.emoji;
+      document.getElementById('front-card-badge').textContent = `KARTU ${stage.name} • #${gameState.cardIndex + 1}`;
+
+      // 5. Update Sisi Belakang Kartu (Back Face)
+      const backFace = document.getElementById('card-back-face');
+      backFace.className = `card-face card-back absolute top-0 left-0 rounded-3xl bg-white shadow-xl border-2 ${stage.theme.border} p-6 sm:p-8 flex flex-col justify-between min-h-[360px]`;
+      
+      const backTag = document.getElementById('back-card-tag');
+      backTag.textContent = `${stage.name} • Kartu ${gameState.cardIndex + 1}/6`;
+      backTag.className = `px-3 py-1 rounded-xl text-xs font-extrabold uppercase tracking-wider ${stage.theme.badgeBg}`;
+
+      updateCardStatusBadge(resp.status);
+
+      // Hint & Pertanyaan
+      const hintEl = document.getElementById('card-purpose-hint');
+      if (card.hint) {
+        hintEl.textContent = card.hint;
+        hintEl.classList.remove('hidden');
+      } else {
+        hintEl.classList.add('hidden');
+      }
+      document.getElementById('card-question-text').textContent = card.question;
+
+      // 6. Tampilkan / Sembunyikan Widget Interaktif Khusus
+      document.getElementById('widget-emotion-picker').classList.add('hidden');
+      document.getElementById('widget-intensity-slider').classList.add('hidden');
+      document.getElementById('widget-breathing-exercise').classList.add('hidden');
+
+      if (card.widget === 'emotion-picker') {
+        renderEmotionPickerWidget(resp);
+      } else if (card.widget === 'intensity-slider') {
+        renderIntensitySliderWidget(resp);
+      } else if (card.widget === 'breathing-exercise') {
+        document.getElementById('widget-breathing-exercise').classList.remove('hidden');
+      }
+
+      // 7. Isi Textarea Jawaban Pribadi & Terapkan Privasi Teks
+      const textarea = document.getElementById('reflection-textarea');
+      textarea.value = resp.text || '';
+      applyTextPrivacyBlur();
+
+      // 8. Reset Status Flip Kartu (Setiap kartu baru dimulai dalam keadaan tertutup siap dibuka)
+      // Kecuali jika kartu sudah pernah dibuka/dijawab sebelumnya, tetap kita beri pengalaman buka kartu atau buka otomatis jika sudah dijawab
+      if (resp.status !== 'unanswered') {
+        flipCard(true);
+      } else {
+        flipCard(false);
+      }
+
+      // 9. Update Tombol Navigasi
+      document.getElementById('btn-prev-card').disabled = (gameState.stageIndex === 0 && gameState.cardIndex === 0);
+      
+      const btnNext = document.getElementById('btn-next-card');
+      btnNext.className = `py-3 px-4 rounded-2xl text-white font-display font-bold text-sm shadow-sm transition flex items-center justify-center gap-1.5 ${stage.theme.btnBg}`;
+      
+      const isLastCardOverall = (gameState.stageIndex === 3 && gameState.cardIndex === 5);
+      const isLastCardInStage = (gameState.cardIndex === 5);
+      if (isLastCardOverall) {
+        document.getElementById('btn-next-label').textContent = 'Lihat Penutup';
+      } else if (isLastCardInStage) {
+        document.getElementById('btn-next-label').textContent = 'Selesai Tahap Ini';
+      } else {
+        document.getElementById('btn-next-label').textContent = 'Kartu Berikutnya';
+      }
+
+      updateAnswerButtonLabel();
+      setTimeout(adjustCardContainerHeight, 80);
+    }
+
+    function updateCardStatusBadge(status) {
+      const badge = document.getElementById('card-status-badge');
+      if (status === 'answered') {
+        badge.textContent = '✅ Terjawab';
+        badge.className = 'px-2.5 py-1 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-800';
+      } else if (status === 'skipped') {
+        badge.textContent = '⏭️ Dilewati';
+        badge.className = 'px-2.5 py-1 rounded-xl text-xs font-bold bg-amber-100 text-amber-800';
+      } else {
+        badge.textContent = 'Belum dijawab';
+        badge.className = 'px-2.5 py-1 rounded-xl text-xs font-semibold bg-slate-100 text-slate-500';
+      }
+    }
+
+    function updateAnswerButtonLabel() {
+      const label = document.getElementById('btn-answer-label');
+      if (!gameState.isFlipped) {
+        label.textContent = 'Buka & Jawab Pertanyaan';
+      } else {
+        label.textContent = 'Simpan Jawaban Refleksi';
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 7. WIDGET INTERAKTIF (EKSPRESI EMOSI, SKALA 1-10, LATIHAN NAPAS 4-4-4)
+    // -----------------------------------------------------------------------
+    function renderEmotionPickerWidget(resp) {
+      const box = document.getElementById('widget-emotion-picker');
+      const grid = document.getElementById('emotion-buttons-grid');
+      box.classList.remove('hidden');
+
+      grid.innerHTML = EMOTION_OPTIONS.map(em => {
+        const isSelected = (resp.selectedEmotions || []).includes(em.label);
+        return `
+          <button type="button" onclick="toggleEmotionOption('${em.label}')" class="p-2.5 rounded-2xl border-2 transition flex flex-col items-center justify-center gap-1 ${
+            isSelected 
+              ? 'border-rose-500 bg-rose-100 text-rose-900 shadow-sm scale-105' 
+              : 'border-white bg-white/90 hover:border-rose-200 text-slate-700'
+          }">
+            <span class="text-2xl">${em.emoji}</span>
+            <span class="text-xs font-bold">${em.label}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function toggleEmotionOption(emotionLabel) {
+      const card = getCurrentCard();
+      const resp = getCardResponse(card.id);
+      if (!resp.selectedEmotions) resp.selectedEmotions = [];
+
+      const idx = resp.selectedEmotions.indexOf(emotionLabel);
+      if (idx > -1) {
+        resp.selectedEmotions.splice(idx, 1);
+      } else {
+        resp.selectedEmotions.push(emotionLabel);
+      }
+
+      // Bantu isikan ke kolom teks jika masih kosong atau otomatis perbarui
+      const textarea = document.getElementById('reflection-textarea');
+      if (resp.selectedEmotions.length > 0) {
+        const prefix = `Perasaan yang kupilih: ${resp.selectedEmotions.join(', ')}. `;
+        if (!textarea.value.trim() || textarea.value.startsWith('Perasaan yang kupilih:')) {
+          textarea.value = prefix;
+          resp.text = prefix;
+          resp.status = 'answered';
+          updateCardStatusBadge('answered');
+        }
+      }
+
+      renderEmotionPickerWidget(resp);
+      adjustCardContainerHeight();
+    }
+
+    function renderIntensitySliderWidget(resp) {
+      const box = document.getElementById('widget-intensity-slider');
+      box.classList.remove('hidden');
+      const val = resp.intensity || 5;
+      document.getElementById('intensity-range-input').value = val;
+      updateIntensityLabel(val);
+    }
+
+    function updateIntensitySlider(val) {
+      const card = getCurrentCard();
+      const resp = getCardResponse(card.id);
+      resp.intensity = parseInt(val, 10);
+      updateIntensityLabel(resp.intensity);
+
+      const textarea = document.getElementById('reflection-textarea');
+      const intensityNote = `Tingkat kekuatan emosiku berada di skala ${val}/10. `;
+      if (!textarea.value.trim() || textarea.value.startsWith('Tingkat kekuatan emosiku berada di skala')) {
+        textarea.value = intensityNote;
+        resp.text = intensityNote;
+        resp.status = 'answered';
+        updateCardStatusBadge('answered');
+      }
+    }
+
+    function updateIntensityLabel(val) {
+      let desc = 'Sedang';
+      if (val <= 3) desc = 'Ringan';
+      else if (val >= 8) desc = 'Sangat Kuat';
+      else if (val >= 6) desc = 'Cukup Kuat';
+      document.getElementById('intensity-value-display').textContent = `${val} / 10 (${desc})`;
+    }
+
+    function startBreathingExercise() {
+      stopBreathingExercise();
+      const circle = document.getElementById('breath-circle');
+      const btn = document.getElementById('btn-start-breath');
+      btn.disabled = true;
+      btn.classList.add('opacity-50');
+
+      // Siklus 4 detik Tarik Napas -> 4 detik Tahan -> 4 detik Hembuskan
+      circle.textContent = 'Tarik Napas... (4d)';
+      circle.style.transform = 'scale(1.28)';
+      circle.style.backgroundColor = '#6EE7B7';
+
+      breathTimer = setTimeout(() => {
+        circle.textContent = 'Tahan... (4d)';
+        circle.style.backgroundColor = '#A7F3D0';
+
+        breathTimer = setTimeout(() => {
+          circle.textContent = 'Hembuskan Perlahan...';
+          circle.style.transform = 'scale(0.95)';
+          circle.style.backgroundColor = '#D1FAE5';
+
+          breathTimer = setTimeout(() => {
+            circle.textContent = 'Selesai ✨';
+            circle.style.transform = 'scale(1)';
+            btn.disabled = false;
+            btn.classList.remove('opacity-50');
+            btn.textContent = '🔄 Ulangi Latihan Napas';
+          }, 4000);
+        }, 4000);
+      }, 4000);
+    }
+
+    function stopBreathingExercise() {
+      if (breathTimer) {
+        clearTimeout(breathTimer);
+        breathTimer = null;
+      }
+      const circle = document.getElementById('breath-circle');
+      const btn = document.getElementById('btn-start-breath');
+      if (circle && btn) {
+        circle.textContent = 'Siap?';
+        circle.style.transform = 'scale(1)';
+        btn.disabled = false;
+        btn.classList.remove('opacity-50');
+        btn.textContent = '🌬️ Mulai Latihan Napas (4-4-4)';
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 8. PENANGANAN JAWABAN, PRIVASI INPUT, LEWATI, & NAVIGASI KARTU
+    // -----------------------------------------------------------------------
+    function handleTextareaInput() {
+      const card = getCurrentCard();
+      const resp = getCardResponse(card.id);
+      const val = document.getElementById('reflection-textarea').value;
+      resp.text = val;
+
+      if (val.trim().length > 0) {
+        resp.status = 'answered';
+      } else if (resp.status === 'answered') {
+        resp.status = 'unanswered';
+      }
+
+      updateCardStatusBadge(resp.status);
+
+      const indicator = document.getElementById('save-indicator');
+      indicator.classList.remove('opacity-0');
+      clearTimeout(window.saveIndTimeout);
+      window.saveIndTimeout = setTimeout(() => {
+        indicator.classList.add('opacity-0');
+      }, 1200);
+    }
+
+    function handleAnswerButton() {
+      if (!gameState.isFlipped) {
+        flipCard(true);
+        setTimeout(() => {
+          document.getElementById('reflection-textarea').focus();
+        }, 350);
+        return;
+      }
+
+      const textarea = document.getElementById('reflection-textarea');
+      if (!textarea.value.trim()) {
+        textarea.focus();
+        showToast('Silakan tulis refleksimu di kolom jawaban, atau tekan "Lewati Pertanyaan".', 'bg-amber-600 text-white');
+        return;
+      }
+
+      handleTextareaInput();
+      playGentleSound('save');
+      showToast('Catatan refleksimu berhasil disimpan dengan aman!', 'bg-emerald-600 text-white');
+    }
+
+    function skipCurrentCard() {
+      const card = getCurrentCard();
+      const resp = getCardResponse(card.id);
+      if (!resp.text.trim()) {
+        resp.status = 'skipped';
+      }
+      showToast('Kartu dilewati. Tidak apa-apa, lanjutkan sesuai kenyamananmu.', 'bg-slate-700 text-white');
+      advanceToNextStep();
+    }
+
+    function prevCard() {
+      if (gameState.cardIndex > 0) {
+        gameState.cardIndex--;
+        renderGameUI();
+      } else if (gameState.stageIndex > 0) {
+        gameState.stageIndex--;
+        gameState.cardIndex = 5;
+        renderGameUI();
+      }
+    }
+
+    function nextCard() {
+      // Jika kartu belum dibuka sama sekali dan ditekan berikutnya, buka dulu atau langsung lanjut jika sudah terbuka
+      if (!gameState.isFlipped) {
+        flipCard(true);
+        return;
+      }
+      advanceToNextStep();
+    }
+
+    function advanceToNextStep() {
+      const currentStage = getCurrentStage();
+
+      if (gameState.cardIndex < 5) {
+        gameState.cardIndex++;
+        renderGameUI();
+      } else {
+        // Selesai 6 kartu dalam 1 kategori!
+        gameState.completedStages[currentStage.id] = true;
+        playGentleSound('stage');
+
+        if (gameState.stageIndex < 3) {
+          showMotivationModal(currentStage);
+        } else {
+          // Semua 4 tahapan selesai -> Halaman Penutup
+          finishGame();
+        }
+      }
+    }
+
+    function showMotivationModal(stage) {
+      const modal = document.getElementById('modal-motivation');
+      const box = document.getElementById('motivation-card-box');
+      const emojiBox = document.getElementById('motivation-emoji');
+      const badge = document.getElementById('motivation-badge');
+      const btn = document.getElementById('btn-continue-next-stage');
+
+      box.className = `bg-white rounded-3xl max-w-md w-full p-7 text-center shadow-2xl border-4 ${stage.theme.border} transform transition-all`;
+      emojiBox.className = `w-20 h-20 mx-auto rounded-3xl flex items-center justify-center text-4xl mb-4 shadow-sm animate-float ${stage.theme.bgLight}`;
+      emojiBox.textContent = stage.emoji;
+
+      badge.className = `inline-block px-3.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider mb-2 ${stage.theme.badgeBg}`;
+      badge.textContent = `KATEGORI ${stage.name} SELESAI!`;
+
+      document.getElementById('motivation-title').textContent = stage.motivation.title;
+      document.getElementById('motivation-message').textContent = stage.motivation.message;
+
+      const nextStage = GAME_STAGES[gameState.stageIndex + 1];
+      btn.className = `w-full py-3.5 px-6 rounded-2xl text-white font-display font-extrabold text-base shadow-md transition ${nextStage.theme.btnBg}`;
+      btn.textContent = `Lanjut ke Tahap ${nextStage.name} ${nextStage.emoji}`;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeMotivationAndContinue() {
+      const modal = document.getElementById('modal-motivation');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+
+      if (gameState.stageIndex < 3) {
+        gameState.stageIndex++;
+        gameState.cardIndex = 0;
+        renderGameUI();
+      }
+    }
+
+    // Toggle Blur Privasi pada Textarea selama bermain (sangat berguna di kelas/kelompok)
+    function toggleInputPrivacy() {
+      gameState.isTextBlurred = !gameState.isTextBlurred;
+      applyTextPrivacyBlur();
+    }
+
+    function applyTextPrivacyBlur() {
+      const textarea = document.getElementById('reflection-textarea');
+      const icon = document.getElementById('blur-icon');
+      const text = document.getElementById('blur-text');
+
+      if (gameState.isTextBlurred) {
+        textarea.classList.add('blur-sm', 'focus:blur-none');
+        icon.textContent = '🙈';
+        text.textContent = 'Mode Privasi (Sentuh untuk Baca)';
+      } else {
+        textarea.classList.remove('blur-sm', 'focus:blur-none');
+        icon.textContent = '👁️';
+        text.textContent = 'Sembunyikan Teks';
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 9. HALAMAN PENUTUP, RINGKASAN AKTIVITAS, & KONTROL PRIVASI CATATAN
+    // -----------------------------------------------------------------------
+    function finishGame() {
+      playGentleSound('stage');
+      switchScreen('screen-closing');
+      renderClosingSummary();
+
+      // Pastikan catatan pribadi selalu dalam keadaan terkunci/tertutup saat pertama kali masuk halaman penutup
+      const journalContainer = document.getElementById('private-journal-container');
+      journalContainer.classList.add('hidden');
+      document.getElementById('reveal-journal-label').textContent = 'Buka Catatan Pribadiku';
+    }
+
+    function renderClosingSummary() {
+      const grid = document.getElementById('summary-stats-grid');
+      const journalList = document.getElementById('private-journal-list');
+
+      let journalHTML = '';
+
+      grid.innerHTML = GAME_STAGES.map(stage => {
+        let answeredCount = 0;
+        let skippedCount = 0;
+
+        stage.cards.forEach((card, idx) => {
+          const resp = getCardResponse(card.id);
+          if (resp.status === 'answered' && resp.text.trim()) {
+            answeredCount++;
+            journalHTML += `
+              <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
+                <div class="flex items-center gap-2 mb-1.5">
+                  <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold ${stage.theme.badgeBg}">
+                    ${stage.emoji} ${stage.name} #${idx + 1}
+                  </span>
+                </div>
+                <p class="text-xs font-bold text-slate-700 mb-1.5">${card.question}</p>
+                <p class="text-sm text-slate-800 bg-slate-50 p-3 rounded-xl border border-slate-100 whitespace-pre-line">${escapeHTML(resp.text)}</p>
+              </div>
+            `;
+          } else if (resp.status === 'skipped') {
+            skippedCount++;
+          }
+        });
+
+        return `
+          <div class="p-4 rounded-2xl border-2 ${stage.theme.bgSoft} ${stage.theme.border} ${stage.theme.textDark}">
+            <div class="flex items-center justify-between mb-2">
+              <span class="font-display font-black text-base">${stage.emoji} ${stage.name}</span>
+              <span class="text-xs font-extrabold px-2 py-0.5 rounded-full bg-white/80">${answeredCount}/6</span>
+            </div>
+            <p class="text-xs opacity-85 mb-2">${stage.shortDesc}</p>
+            <div class="text-[11px] font-bold space-y-0.5 pt-2 border-t border-black/10">
+              <div>✅ Dijawab: ${answeredCount} kartu</div>
+              <div>⏭️ Dilewati: ${skippedCount} kartu</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      if (!journalHTML) {
+        journalHTML = `
+          <div class="p-5 rounded-2xl bg-white border border-slate-200 text-center text-sm text-slate-500">
+            Kamu memilih untuk merenungkan kartu-kartu secara dalam hati tanpa menuliskan teks. Itu pun sepenuhnya valid dan bermakna! 💛
+          </div>
+        `;
+      }
+
+      journalList.innerHTML = journalHTML;
+    }
+
+    function togglePrivateJournal() {
+      const container = document.getElementById('private-journal-container');
+      const label = document.getElementById('reveal-journal-label');
+      const isHidden = container.classList.contains('hidden');
+
+      if (isHidden) {
+        container.classList.remove('hidden');
+        label.textContent = 'Sembunyikan Catatan';
+      } else {
+        container.classList.add('hidden');
+        label.textContent = 'Buka Catatan Pribadiku';
+      }
+    }
+
+    function buildJournalPlainText() {
+      let lines = [
+        '====================================================',
+        'CATATAN REFLEKSI PRIBADI - EMOTION CARD GAME (BK)',
+        'Kenali Emosimu, Pahami Dirimu, Kelola Perasaanmu!',
+        '====================================================\n'
+      ];
+
+      GAME_STAGES.forEach(stage => {
+        lines.push(`[ TAHAP ${stage.name} - ${stage.shortDesc.toUpperCase()} ]`);
+        stage.cards.forEach((card, i) => {
+          const resp = getCardResponse(card.id);
+          lines.push(`${i + 1}. ${card.question}`);
+          if (resp.status === 'answered' && resp.text.trim()) {
+            lines.push(`   Jawabanmu: ${resp.text.trim()}`);
+          } else {
+            lines.push(`   Jawabanmu: (Dilewati / Direnungkan dalam hati)`);
+          }
+        });
+        lines.push('');
+      });
+
+      return lines.join('\n');
+    }
+
+    function copyJournalToClipboard() {
+      const text = buildJournalPlainText();
+      const tempTextarea = document.createElement('textarea');
+      tempTextarea.value = text;
+      document.body.appendChild(tempTextarea);
+      tempTextarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Catatan pribadimu berhasil disalin ke clipboard!', 'bg-emerald-600 text-white');
+      } catch (err) {
+        showToast('Gagal menyalin catatan.', 'bg-rose-600 text-white');
+      }
+      document.body.removeChild(tempTextarea);
+    }
+
+    function downloadJournalTxt() {
+      const text = buildJournalPlainText();
+      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Refleksi_Emotion_Card_Game.txt';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('File catatan pribadi berhasil diunduh!', 'bg-emerald-600 text-white');
+    }
+
+    function restartGame() {
+      gameState.stageIndex = 0;
+      gameState.cardIndex = 0;
+      gameState.isFlipped = false;
+      gameState.responses = {};
+      gameState.completedStages = {};
+      playGentleSound('flip');
+      switchScreen('screen-game');
+      renderGameUI();
+      showToast('Permainan dimulai ulang dari awal. Selamat berefleksi! 🌱');
+    }
+
+    function escapeHTML(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // Inisialisasi awal saat halaman selesai dimuat
+    window.onload = function () {
+      selectMode('individu');
+    };
+  </script>
+</body>
+</html>
